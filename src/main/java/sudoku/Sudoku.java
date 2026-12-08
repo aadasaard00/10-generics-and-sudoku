@@ -17,6 +17,11 @@ import grid.Grid;
  */
 public class Sudoku {
 
+    private static final int SIZE = 9;
+    private static final int SUBGRID_SIZE = 3;
+    private static final int MIN_NUMBER = 1;
+    private static final int MAX_NUMBER = 9;
+
     // The Sudoku uses the Grid class to store the numbers on the board:
     private final Grid<Integer> board;
 
@@ -54,8 +59,17 @@ public class Sudoku {
          * column and subgrid!
          */
 
-        // TODO: use the board object to check if the given number can be placed
-        throw new IllegalArgumentException();
+        checkRowAndColumn(row, col);
+        checkNumber(number);
+
+        if (isNumberInRow(row, col, number)
+                || isNumberInColumn(row, col, number)
+                || isNumberInSubgrid(row, col, number)) {
+            throw new IllegalArgumentException("Number " + number
+                    + " already exists in the same row, column or subgrid");
+        }
+
+        board.set(row, col, number);
     }
 
     /**
@@ -69,7 +83,8 @@ public class Sudoku {
     public Integer getNumber(int row, int col) throws IllegalArgumentException {
         // TODO: use the board object to get the number in the given row and column
 
-        return null; // TODO: implement this method
+        checkRowAndColumn(row, col);
+        return board.get(row, col);
     }
 
     /**
@@ -79,7 +94,20 @@ public class Sudoku {
      * @return true if the board is solved, false otherwise
      */
     public boolean isSolved() {
-        return false; // TODO: implement this method
+        for (int row = 0; row < SIZE; row++) {
+            for (int col = 0; col < SIZE; col++) {
+                Integer number = board.get(row, col);
+                if (number == null || number < MIN_NUMBER || number > MAX_NUMBER) {
+                    return false;
+                }
+                if (isNumberInRow(row, col, number)
+                        || isNumberInColumn(row, col, number)
+                        || isNumberInSubgrid(row, col, number)) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     /**
@@ -106,18 +134,81 @@ public class Sudoku {
     @Override
     public String toString() {
         // TODO: Build the string representation of the Sudoku in the correct format
-        return """
-                ? ? ? | ? ? ? | ? ? ?
-                ? ? ? | ? ? ? | ? ? ?
-                ? ? ? | ? ? ? | ? ? ?
-                ------ ------- ------
-                ? ? ? | ? ? ? | ? ? ?
-                ? ? ? | ? ? ? | ? ? ?
-                ? ? ? | ? ? ? | ? ? ?
-                ------ ------- ------
-                ? ? ? | ? ? ? | ? ? ?
-                ? ? ? | ? ? ? | ? ? ?
-                ? ? ? | ? ? ? | ? ? ?
-                """;
+        StringBuilder text = new StringBuilder();
+
+        for (int row = 0; row < SIZE; row++) {
+            if (row > 0 && row % SUBGRID_SIZE == 0) {
+                text.append("------ ------- ------\n");
+            }
+
+            for (int col = 0; col < SIZE; col++) {
+                if (col > 0 && col % SUBGRID_SIZE == 0) {
+                    text.append(" | ");
+                } else if (col > 0) {
+                    text.append(" ");
+                }
+
+                Integer number = board.get(row, col);
+                text.append(number == null ? "." : number.toString());
+            }
+
+            text.append("\n");
+        }
+
+        return text.toString();
+    }
+
+    private void checkRowAndColumn(int row, int col) {
+        if (!isValidIndex(row) || !isValidIndex(col)) {
+            throw new IllegalArgumentException("Row and column must be between 0 and " + (SIZE - 1));
+        }
+    }
+
+    private void checkNumber(int number) {
+        if (number < MIN_NUMBER || number > MAX_NUMBER) {
+            throw new IllegalArgumentException("Number must be between " + MIN_NUMBER
+                    + " and " + MAX_NUMBER);
+        }
+    }
+
+    private boolean isValidIndex(int index) {
+        return index >= 0 && index < SIZE;
+    }
+
+    private boolean isNumberInRow(int row, int col, int number) {
+        for (int c = 0; c < SIZE; c++) {
+            if (c != col && containsNumber(row, c, number)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isNumberInColumn(int row, int col, int number) {
+        for (int r = 0; r < SIZE; r++) {
+            if (r != row && containsNumber(r, col, number)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isNumberInSubgrid(int row, int col, int number) {
+        int firstRow = row - row % SUBGRID_SIZE;
+        int firstCol = col - col % SUBGRID_SIZE;
+
+        for (int r = firstRow; r < firstRow + SUBGRID_SIZE; r++) {
+            for (int c = firstCol; c < firstCol + SUBGRID_SIZE; c++) {
+                if ((r != row || c != col) && containsNumber(r, c, number)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean containsNumber(int row, int col, int number) {
+        Integer value = board.get(row, col);
+        return value != null && value == number;
     }
 }
